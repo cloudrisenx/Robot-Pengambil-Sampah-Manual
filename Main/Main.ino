@@ -34,18 +34,40 @@ const int PWM1_D = 3;
 const int PWM2_D = 2;
 const int enc_D  = 18;
 const int enc_D2 = 27;
-
+// stepper
+const int STEPPER_EN   = 38;
+const int STEPPER_MS1  = 40;
+const int STEPPER_MS2  = 42;
+const int STEPPER_DIR  = 36;
+const int STEPPER_STEP = 34;
+#define STEPPER_DELAY 280
 //Global
 int error = 0;
 volatile int counter_A=0,counter_B=0,counter_C=0; 
 float x=0,y=0,w=0;// satuan x y dan w pakai pwm
-unsigned long lastPoll=0,pollInterval=500;
+unsigned long lastPoll=0,pollInterval=500,lastUpdate=0,rishenks=50;
+int astuti = 3;
 //Object
 PS2X ps2x;
 PID  pid_motorA(0,0,0);// kanan
 PID  pid_motorB(0,0,0);// kiri 
 PID  pid_motorC(0,0,0);// belakang
 PID  pid_motorD(0,0,0);
+
+void stepper(int dir){
+  if(dir<2){
+  if(dir==1)
+    digitalWrite(STEPPER_DIR,HIGH);
+  if(dir==0)
+    digitalWrite(STEPPER_DIR,LOW);
+
+  digitalWrite(STEPPER_STEP,HIGH);
+  delayMicroseconds(STEPPER_DELAY);
+  digitalWrite(STEPPER_STEP,LOW);
+  delayMicroseconds(STEPPER_DELAY);
+  
+  }
+}
 
 void setup() {
   Serial.begin(115200);
@@ -73,13 +95,21 @@ void setup() {
 
   digitalWrite(PWM_on, HIGH);
 
+  pinMode(STEPPER_DIR,OUTPUT);
+  pinMode(STEPPER_STEP,OUTPUT);
+  pinMode(STEPPER_EN,OUTPUT);
+  pinMode(STEPPER_MS1,OUTPUT);
+  pinMode(STEPPER_MS2,OUTPUT);
+  digitalWrite(STEPPER_EN,LOW);
+  digitalWrite(STEPPER_MS1,HIGH);
+  digitalWrite(STEPPER_MS2,LOW);
   //-----------------------------------------Interrupt
 	attachInterrupt(digitalPinToInterrupt(enc_A), enc_a, RISING);
 	attachInterrupt(digitalPinToInterrupt(enc_B), enc_b, RISING);
 	attachInterrupt(digitalPinToInterrupt(enc_C), enc_c, RISING);
   //attachInterrupt(digitalPinToInterrupt(enc_D), enc_d, RISING);
   //-----------------------------------------Servo BLM
-
+  
 }
 
 void enc_a() {	
@@ -108,6 +138,8 @@ void remot() {
   if (ps2x.Button(PSB_PAD_LEFT))  {x=-75.0; }  //kiri
   if (ps2x.Button(PSB_PAD_DOWN))  {y=-100;  }  //mundur
 	
+  if(ps2x.Button(PSB_CROSS)) {astuti=1;rishenks=0; }
+  if(ps2x.Button(PSB_TRIANGLE)) {astuti=0;rishenks=0;}
   // if (ps2x.Button(PSB_CROSS))     {capit.write(CAPIT_TUTUP);}
   // if (ps2x.Button(PSB_SQUARE))    {capit.write(CAPIT_BUKA);}
   // if (ps2x.Button(PSB_TRIANGLE))  {tengah.write(SERVO_TENGAH_HORIZONTAL);dalem.write(SERVO_DALEM_HORIZONTAL);}
@@ -129,9 +161,9 @@ void update_PID(float A,float B,float C){
 
 
 void loop() {
-  //put your main code here, to run repeatedly:
-  //{ (ifdef awal)
-  #ifdef DISABLE_TIMER
+  
+  
+  
 	if(lastPoll - millis()>= pollInterval){
 		//Serial.print(counter_A/100);Serial.print(" ");Serial.print(counter_B/100);Serial.print(" ");Serial.println(counter_C/100);
 		int baca_A=map(counter_A/100,0,7,0,255);
@@ -142,8 +174,9 @@ void loop() {
 
 		lastPoll = millis();
 	}
-	#endif // } (endif akhir)
-
+  
+  if(lastUpdate - millis()>=50){
+    astuti=3;
   x=0;y=0;w=0;
 	// Serial.println(ps2x.Analog(PSS_LY));
   // Serial.println(ps2x.Analog(PSS_LX));
@@ -161,11 +194,14 @@ void loop() {
 	motor((int)v2 ,3); //Motor Kiri
 	motor((int)v3 ,2); //Motor Kanan
   motor((int)v4 ,1);
-  Serial.println((int)v4);
+  //Serial.println((int)v4);
   // Serial.println((int)v2);
   // Serial.println((int)v1);
-
-	delay(50);// delay buat pembacaan dan kirim data
+    lastUpdate=millis();
+  }
+  stepper(astuti);
+	//delay(50);// delay buat pembacaan dan kirim data
+  Serial.println(astuti);
 }
 
 void motor(int spd,int motor){
