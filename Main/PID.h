@@ -1,6 +1,6 @@
 #ifndef PID_H
 #define PID_H
-// Diajari oleh Daya Sjahpoetro
+// Diajari oleh 622022003 Daya Sjahpoetro
 class PID{
 	private:
 	float kp=0,ki=0,kd=0;

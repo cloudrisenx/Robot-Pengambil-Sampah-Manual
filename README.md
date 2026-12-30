@@ -141,7 +141,7 @@ Comments in the code are in Indonesian.
 
 ## Credits
 
-- **Daya Sjahpoetro**, team leader, who taught me while I worked on this robot.
+- **Daya Sjahpoetro** (622022003), team leader, who taught me while I worked on this robot.
 - [Arduino-PS2X](https://github.com/madsci1016/Arduino-PS2X) by Bill Porter, for reading the gamepad.
 
 ## License
