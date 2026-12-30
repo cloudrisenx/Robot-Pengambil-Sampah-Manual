@@ -1,10 +1,7 @@
 #include <PS2X_lib.h>
-
-#include <PS2X_lib.h>
 #include <Servo.h>
 #include "PID.h"
 #include "_BOT1.h"
-#define DISABLE_TIMER
 
 // !INI PIN!
 //Stik
@@ -31,23 +28,15 @@ const int PWM_on = 29;
 //Motor 1
 const int PWM1_A = 4; 
 const int PWM2_A = 13;
-const int enc_A  = 0;//19
-const int enc_A2 = 0;//23
 //Motor 2
 const int PWM1_B = 9;
 const int PWM2_B = 11;
-// const int enc_B  = 3; //ini tidak dipasang
-// const int enc_B2 = 25;
 //Motor 3
 const int PWM1_C = 5;
 const int PWM2_C = 7;
-const int enc_C  = 0;//18
-const int enc_C2 = 0; //27
 //Motor 4
 const int PWM1_D = 3;
 const int PWM2_D = 2;
-//const int enc_D  = 18; // ndak di setting
-//const int enc_D2 = 27; // sama
 //Motor Naik turun blm fix pin
 const int PWM1_F = 31; 
 const int PWM2_F = 12;
@@ -58,17 +47,12 @@ const int PWM2_F = 12;
 // const int IN2 = 40;
 // const int ENA = 38;
 
-// const int enc_A  = 19;
-// const int enc_A2 = 23;
-
 //Global
 int error = 0;
-volatile int counter_A=0,counter_B=0,counter_C=0; 
 float x=0,y=0,w=0;// satuan x y dan w pakai pwm
 float samping=0,ab=0,lo=0;
-unsigned long lastPoll=0,pollInterval=500,lastUpdate=0;
 int runst = 3,ini=0; 
-int timeDl=50;
+const int ARM_DEADZONE = 30; // motor lengan hanya on/off, jadi geseran kecil stik harus diabaikan
 //Object
 PS2X ps2x;
 PID  pid_motorA(0,0,0);// kanan
@@ -80,6 +64,10 @@ PID  pid_motorD(0,0,0);
 void setup() {
   Serial.begin(115200);
   error = ps2x.config_gamepad(PS2_CLK, PS2_CMD, PS2_SEL, PS2_DAT, pressures, rumble);
+  if (error) {
+    Serial.print("Gamepad error: ");
+    Serial.println(error);
+  }
   //error = ps2x.config_gamepad(52, 50, 53, 51, false, false);
   pinMode(PWM_on, OUTPUT);
 
@@ -94,14 +82,6 @@ void setup() {
   pinMode(PWM1_F, OUTPUT);
   pinMode(PWM2_F, OUTPUT);
 
-  // pinMode(enc_A, INPUT);
-  // pinMode(enc_B, INPUT);
-  // pinMode(enc_C, INPUT);
-
-  // pinMode(enc_A2, INPUT);
-  // pinMode(enc_B2, INPUT);
-  // pinMode(enc_C2, INPUT);
-
   // pinMode(switch_1, OUTPUT);
   // pinMode(switch_2, OUTPUT);
 
@@ -115,11 +95,6 @@ void setup() {
 
   digitalWrite(PWM_on, HIGH);
   //digitalWrite(ENA,HIGH);
-  //-----------------------------------------Interrupt
-	attachInterrupt(digitalPinToInterrupt(enc_A), enc_a, RISING);
-//	attachInterrupt(digitalPinToInterrupt(enc_B), enc_b, RISING);
-	attachInterrupt(digitalPinToInterrupt(enc_C), enc_c, RISING);
-  //attachInterrupt(digitalPinToInterrupt(enc_D), enc_d, RISING);
   //-----------------------------------------Servo BLM
   
 }
@@ -170,21 +145,15 @@ void update_PID(float A,float B,float C){
 
 void loop() {
   //ini=0;
-	if(lastPoll - millis()>= pollInterval){
-		//Serial.print(counter_A/100);Serial.print(" ");Serial.print(counter_B/100);Serial.print(" ");Serial.println(counter_C/100);
-		int baca_A=map(counter_A/100,0,7,0,255);
-		int baca_B=map(counter_B/100,0,7,0,255);
-		int baca_C=map(counter_C/100,0,7,0,255);
-		//update_PID(baca_A,baca_B,baca_C);
-		counter_A=0;counter_B=0;counter_C=0;
-
-		lastPoll = millis();
-	}
-  
   x=0;y=0;
   w=0,samping=0;
 
-	ps2x.read_gamepad();
+  // stik yang putus terbaca 0xFF semua, sama seperti stik didorong mentok
+  if (!ps2x.read_gamepad(false, 0)) {
+    for (int i = 1; i <= 4; i++) motor(0, i);
+    motorArm(0);
+    return;
+  }
 	remot();
   //Serial.print(x);Serial.println(" ");Serial.println(y);
   //Serial.print(samping);Serial.print(" ");Serial.println(ab);
@@ -194,15 +163,16 @@ void loop() {
 	//inverse_kinematics3(x,y,w,&v1,&v2,&v3);
 	inverse_kinematics4(x,y,w,&v1,&v2,&v3,&v4);
 
-  Servo1.write(ini);
-  Servo2.write(lo);
-  //Servo3.write(ini);
   if (ini<0){
     ini=0;
   }
   if(ini>=130){
     ini=130;
   }
+
+  Servo1.write(ini);
+  Servo2.write(lo);
+  //Servo3.write(ini);
   Serial.println(ini);
   
 	//update_setpoint(v4,v3,v2,v1);
@@ -211,7 +181,7 @@ void loop() {
 	motor((int)v3 ,2); //Motor belakang Kiri
   motor((int)v4 ,1); //Motor Kiri Depan
   
-  motorArm(ab);
+  motorArm(abs(ab) < ARM_DEADZONE ? 0 : ab);
   //Serial.println((int)v4);
   //Serial.println((int)v2);
   //Serial.println((int)v1);
@@ -322,17 +292,4 @@ void inverse_kinematics3(float vx,float vy,float w,float* v1,float* v2,float* v3
   *v1 = -2*vx + 0*vy + 1*w;
   *v2 = 1*vx + 1/sqrt(3)*vy + 1*w;
   *v3 = 1*vx + -1/sqrt(3)*vy + 1*w;
-}
-
-//encoder
-void enc_a() {	
-    (digitalRead(enc_A2)==LOW)?counter_A++:counter_A--;
-}
-
-void enc_b() {
-    (digitalRead(enc_B2)==LOW)?counter_B++:counter_B--;
-}
-
-void enc_c() {
-    (digitalRead(enc_C2)==LOW)?counter_C++:counter_C--;
 }
