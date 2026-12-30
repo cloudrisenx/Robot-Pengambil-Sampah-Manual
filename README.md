@@ -20,7 +20,7 @@
 </div>
 
 > [!IMPORTANT]
-> This repository documents a learning project from early 2024. The fixes made in December 2026 compile, but have **not been tested on the robot**. Lift the wheels off the ground the first time you run it.
+> This repository documents a learning project from early 2024. The robot was **built and tested at that time**, and the main work left was tuning the PID values. A few small safety and build fixes were added in December 2026 and have only been compiled, so lift the wheels off the ground the first time you upload this version.
 
 "Manual" means a person drives it. There is no autonomous mode.
 
@@ -133,7 +133,7 @@ Open the serial monitor at **115200** baud. While the gamepad works, it prints t
 | File | Contents |
 | --- | --- |
 | [`Main/Main.ino`](Main/Main.ino) | Pins, gamepad input, wheel math and motor output |
-| [`Main/PID.h`](Main/PID.h) | A PID controller for wheel speed. Not in use, because the sketch does not read wheel encoders |
+| [`Main/PID.h`](Main/PID.h) | A PID controller for wheel speed. Not active yet: the P, I and D values are still 0 and need tuning, and it needs wheel encoders |
 | [`Main/_BOT1.h`](Main/_BOT1.h) | Gripper servo angles from an earlier version. Not in use |
 | [`platformio.ini`](platformio.ini) | Build settings and libraries |
 
