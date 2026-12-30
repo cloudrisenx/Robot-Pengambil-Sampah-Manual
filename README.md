@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Trash Picker Robot (Manual)</h1>
-  <p><strong>Arduino Mega firmware for a four-wheel robot that picks up trash, driven with a PS2 gamepad.</strong></p>
+  <p><strong>Arduino Mega firmware for a four-wheel robot that picks up trash baskets, driven with a PS2 gamepad.</strong></p>
   <p>The robot moves in any direction, turns on the spot, raises and lowers an arm, and moves two servos.</p>
 
   <p>
