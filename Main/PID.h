@@ -1,6 +1,6 @@
 #ifndef PID_H
 #define PID_H
-// Diajari oleh 622022003 Daya Sjahpoetro
+// Kode asli milik 622022003 Daya Sjahpoetro (https://github.com/anno2003), yang juga mengajari saya
 class PID{
 	private:
 	float kp=0,ki=0,kd=0;
